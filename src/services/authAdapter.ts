@@ -1,50 +1,41 @@
-export interface AuthUser {
-  id: string;
-  email: string;
-  displayName: string;
-  provider: 'mock' | 'google';
-  accessToken?: string;
-}
+import type { SessionRecord } from '../types/models';
 
 export interface AuthAdapter {
   mode: 'mock' | 'google';
-  signInWithGoogle(): Promise<AuthUser>;
-  continueInDemoMode(): Promise<AuthUser>;
+  signInWithGoogle(): Promise<SessionRecord>;
+  createLocalSession(displayName: string, email: string): Promise<SessionRecord>;
   signOut(): Promise<void>;
 }
 
 class MockAuthAdapter implements AuthAdapter {
   public readonly mode = 'mock' as const;
 
-  public async signInWithGoogle(): Promise<AuthUser> {
-    await new Promise((r) => setTimeout(r, 420));
+  public async signInWithGoogle(): Promise<SessionRecord> {
+    await new Promise((r) => setTimeout(r, 300));
     return {
-      id: 'hunter-primary',
-      email: 'gavalisamarth2007@gmail.com',
-      displayName: 'Samarth // Hunter-01',
+      id: 'active',
       provider: 'google',
-      accessToken: 'mock_oauth_pkce_token_local',
+      email: 'student@example.com',
+      displayName: 'Local Google Preview',
+      createdAt: new Date().toISOString(),
     };
   }
 
-  public async continueInDemoMode(): Promise<AuthUser> {
+  public async createLocalSession(displayName: string, email: string): Promise<SessionRecord> {
     return {
-      id: 'hunter-primary',
-      email: 'local.hunter@questboard.app',
-      displayName: 'Samarth // Local Mode',
-      provider: 'mock',
+      id: 'active',
+      provider: 'local',
+      email: email.trim() || 'local@focusflow.app',
+      displayName: displayName.trim() || 'Local User',
+      createdAt: new Date().toISOString(),
     };
   }
 
   public async signOut(): Promise<void> {
-    // Local session clear handled by app state
+    // Cleared in IndexedDB session table
   }
 }
 
-/**
- * Live Google OAuth 2.0 OIDC (PKCE) adapter stub.
- * Activate via VITE_AUTH_MODE=google and VITE_GOOGLE_CLIENT_ID in .env.
- */
 class GoogleOAuthAdapter implements AuthAdapter {
   public readonly mode = 'google' as const;
   private readonly clientId: string;
@@ -53,26 +44,26 @@ class GoogleOAuthAdapter implements AuthAdapter {
     this.clientId = clientId;
   }
 
-  public async signInWithGoogle(): Promise<AuthUser> {
-    if (!this.clientId) {
-      throw new Error('VITE_GOOGLE_CLIENT_ID is missing. Falling back to local demo mode.');
-    }
+  public async signInWithGoogle(): Promise<SessionRecord> {
     const redirectUri = window.location.origin;
-    const scope = encodeURIComponent('openid email profile https://www.googleapis.com/auth/drive.readonly');
+    const scope = encodeURIComponent('openid email profile');
     const authUrl =
       `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(this.clientId)}` +
       `&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}`;
     window.location.assign(authUrl);
-    // Return placeholder until browser redirects back
     return new MockAuthAdapter().signInWithGoogle();
   }
 
-  public async continueInDemoMode(): Promise<AuthUser> {
-    return new MockAuthAdapter().continueInDemoMode();
+  public async createLocalSession(displayName: string, email: string): Promise<SessionRecord> {
+    return new MockAuthAdapter().createLocalSession(displayName, email);
   }
 
   public async signOut(): Promise<void> {
-    sessionStorage.removeItem('ff_google_token');
+    try {
+      sessionStorage.removeItem('ff_google_token');
+    } catch {
+      // ignore
+    }
   }
 }
 

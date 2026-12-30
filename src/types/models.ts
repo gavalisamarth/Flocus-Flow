@@ -1,118 +1,90 @@
-import type { ReactNode } from 'react';
-
-export type Domain = 'GATE' | 'CYBER' | 'AI' | 'SEM';
-export type SkillDomain = 'GATE' | 'CYBER' | 'AI';
+export type ThemeMode = 'dark' | 'light';
+export type CapacityMode = 'normal' | 'heavy' | 'exam';
 export type Priority = 'P1' | 'P2' | 'P3';
-export type TaskType = 'study' | 'qa' | 'quiz' | 'project';
-export type CapacityMode = 'NORMAL' | 'HEAVY' | 'EXAM';
+export type TaskType = 'study' | 'qa' | 'review' | 'project';
+export type GoalType = 'long_term' | 'short_term';
+export type GoalPriority = 'high' | 'medium' | 'low';
+export type GoalLevel = 'beginner' | 'intermediate' | 'advanced';
+export type GoalStatus = 'active' | 'paused';
 export type SkillNodeStatus = 'locked' | 'unlocked' | 'completed';
-export type FrictionReason = 'CLEAN' | 'DISTRACTED' | 'SCOPE' | 'ENERGY';
-export type NotificationTone = 'SYSTEM' | 'COACHING' | 'CALM';
-export type NavView = 'QUESTS' | 'STATUS' | 'SKILL_TREE' | 'ARCHIVE' | 'FORGE';
+export type FrictionReason = 'on_track' | 'distracted' | 'harder' | 'low_energy';
+export type NavView = 'today' | 'goals' | 'study' | 'projects' | 'settings';
 
-export type HunterRank =
-  | 'E-Rank'
-  | 'D-Rank'
-  | 'C-Rank'
-  | 'B-Rank'
-  | 'A-Rank'
-  | 'S-Rank'
-  | 'NATIONAL LEVEL';
-
-export interface HunterStats {
-  INT: number;
-  SEC: number;
-  ARC: number;
-  FOR: number;
-  VIT: number;
-}
-
-export interface NotificationPrefs {
-  enabled: boolean;
-  tone: NotificationTone;
-  intervalMin: number;
-  eveningCheckTime: string; // e.g., "21:00"
-  snoozedUntil?: string | null; // ISO timestamp
-}
-
-export interface UiPrefs {
-  crtEnabled: boolean;
-  sfxEnabled: boolean;
+export interface SessionRecord {
+  id: string; // 'active'
+  provider: 'google' | 'local';
+  email: string;
+  displayName: string;
+  avatarUrl?: string;
+  createdAt: string;
 }
 
 export interface UserProfile {
-  id: string;
-  email: string;
-  displayName: string;
-  level: number;
-  currentXp: number;
-  rank: HunterRank;
-  stats: HunterStats;
-  streakDays: number;
-  lastActiveDate: string; // YYYY-MM-DD
+  id: string; // 'primary'
+  currentRole: string;
+  examWindow?: string;
   onboardingCompleted: boolean;
-  branch: string;
+  theme: ThemeMode;
   capacityMode: CapacityMode;
-  dailyCapacityMin: number;
-  collegeHours: { start: string; end: string };
+  collegeHours: { start: string; end: string; days: string };
+  preflightTime: string; // HH:MM
   quietHours: { start: string; end: string };
-  notificationPrefs: NotificationPrefs;
-  uiPrefs: UiPrefs;
-  lastCalibrationDate?: string;
-}
-
-export interface LinkedFolder {
-  id: string;
-  domainId: Domain;
-  driveFolderId: string;
-  folderName: string;
-  lastPageToken: string;
-  lastSyncedAt: string;
-  syncEnabled: boolean;
-  status: 'SYNCED' | 'PENDING' | 'ERROR';
-  fileCount: number;
+  notificationsEnabled: boolean;
+  notificationIntervalMin: number;
+  dailyCapacityMin: number;
+  lastPreflightDate?: string;
+  snoozedUntil?: string | null;
 }
 
 export interface Goal {
   id: string;
-  type: 'LONG_TERM' | 'SHORT_TERM';
-  domain: Domain;
   title: string;
-  targetDate: string; // YYYY-MM-DD
-  priorityWeight: number; // 1-5
-  startingLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+  type: GoalType;
+  startingLevel: GoalLevel;
+  priority: GoalPriority;
+  targetDate?: string; // YYYY-MM-DD
+  status: GoalStatus;
+  color: string;
+  createdAt: string;
 }
 
 export interface SkillNode {
   id: string;
-  domain: SkillDomain;
+  goalId: string;
   tier: 1 | 2 | 3 | 4;
   title: string;
   description: string;
   prerequisites: string[];
   status: SkillNodeStatus;
-  xpReward: number;
-  completedAt?: string;
+  order: number;
+}
+
+export interface LinkedFolder {
+  id: string;
+  goalId: string;
+  driveFolderId: string;
+  folderName: string;
+  lastPageToken: string;
+  lastSyncedAt?: string;
+  status: 'synced' | 'pending' | 'error';
 }
 
 export interface QAItem {
   id: string;
   question: string;
   answer: string;
-  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
-  keyFormula?: string;
+  difficulty: 'easy' | 'medium' | 'hard';
   options?: string[];
   correctIndex?: number;
 }
 
-export interface SyllabusMaterial {
+export interface SyllabusModule {
   id: string;
-  driveFileId: string;
+  goalId: string;
   subject: string;
   moduleName: string;
-  domain: Domain;
   rawText: string;
-  generatedQA: QAItem[];
+  qaItems: QAItem[];
   updatedAt: string;
 }
 
@@ -121,11 +93,11 @@ export interface Project {
   title: string;
   description: string;
   skillTags: string[];
-  status: 'ACTIVE' | 'PAUSED' | 'SHIPPED';
-  domain: Domain;
+  status: 'active' | 'archived';
+  createdAt: string;
 }
 
-export interface ArtifactEntry {
+export interface Artifact {
   id: string;
   label: string;
   ref: string;
@@ -140,21 +112,21 @@ export interface Milestone {
   progressPct: number;
   targetCount: number;
   completedCount: number;
-  artifacts: ArtifactEntry[];
+  artifacts: Artifact[];
 }
 
 export interface Task {
   id: string;
+  goalId?: string;
   title: string;
+  notes?: string;
   microDeliverable?: string;
   priority: Priority;
-  domain: Domain;
+  taskType: TaskType;
   skillNodeId?: string;
   projectMilestoneId?: string;
   retentionId?: string;
-  syllabusMaterialId?: string;
-  taskType: TaskType;
-  xpReward: number;
+  syllabusModuleId?: string;
   estimatedMin: number;
   actualMin: number;
   frictionReason?: FrictionReason;
@@ -163,21 +135,19 @@ export interface Task {
   createdAt: string;
   dueDate: string; // YYYY-MM-DD
   tags?: string[];
-  parentTaskId?: string;
 }
 
 export interface RetentionItem {
   id: string;
   taskId?: string;
+  goalId?: string;
   conceptTitle: string;
-  domain: Domain;
   intervalDays: number;
   easeFactor: number;
   reps: number;
   nextReviewDate: string; // YYYY-MM-DD
   lastScore?: number;
-  syllabusMaterialId?: string;
-  questions: QAItem[];
+  questions?: QAItem[];
 }
 
 export interface FixedBlock {
@@ -189,7 +159,7 @@ export interface FixedBlock {
 export interface UpcomingExam {
   subject: string;
   daysUntil: number;
-  urgency: 'LOW' | 'MEDIUM' | 'HIGH';
+  urgency: 'low' | 'medium' | 'high';
 }
 
 export interface PreflightLog {
@@ -197,43 +167,15 @@ export interface PreflightLog {
   date: string; // YYYY-MM-DD
   fixedBlocks: FixedBlock[];
   upcomingExams: UpcomingExam[];
-  socialPlans: string[];
+  personalPlans: string[];
   calculatedMode: CapacityMode;
   notes: string;
-  createdAt: string;
 }
 
-export interface XpHistoryEntry {
-  id: string;
-  date: string; // YYYY-MM-DD
-  xpEarned: number;
-  domain: Domain;
-  taskId?: string;
-  estimatedMin?: number;
-  actualMin?: number;
-  frictionReason?: FrictionReason;
-  label?: string;
-}
-
-export interface LevelUpEvent {
-  oldLevel: number;
-  newLevel: number;
-  oldRank: HunterRank;
-  newRank: HunterRank;
-  statGains: Partial<HunterStats>;
-  xpOverflow: number;
-}
-
-export interface ToastMessage {
-  id: string;
-  title: string;
-  body: string;
-  tone: 'cyan' | 'emerald' | 'crimson' | 'amber' | 'violet';
-  icon?: ReactNode;
-}
-
-export interface DomainCalibration {
-  domain: Domain;
+export interface GoalCalibration {
+  goalId: string;
+  goalTitle: string;
+  color: string;
   ratio: number; // clamped 0.7 - 2.0
   week0Ratio: number;
   week1Ratio: number;
@@ -241,13 +183,10 @@ export interface DomainCalibration {
   sampleCount: number;
   avgEstimatedMin: number;
   avgActualMin: number;
-  topFriction: FrictionReason;
 }
 
-export interface FloatingXpPopup {
+export interface ToastItem {
   id: string;
-  text: string;
-  x: number;
-  y: number;
-  tone: 'emerald' | 'cyan' | 'violet';
+  message: string;
+  tone?: 'default' | 'success' | 'warning' | 'danger';
 }

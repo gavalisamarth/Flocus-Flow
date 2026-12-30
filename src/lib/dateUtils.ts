@@ -1,43 +1,45 @@
 export function toLocalDateKey(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-export function addDays(dateKey: string, deltaDays: number): string {
+export function addDays(dateKey: string, delta: number): string {
   const [y, m, d] = dateKey.split('-').map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
-  dt.setDate(dt.getDate() + deltaDays);
+  const dt = new Date(y || 2026, (m || 1) - 1, d || 1);
+  dt.setDate(dt.getDate() + delta);
   return toLocalDateKey(dt);
 }
 
 export function daysBetween(fromKey: string, toKey: string): number {
   const [fy, fm, fd] = fromKey.split('-').map(Number);
   const [ty, tm, td] = toKey.split('-').map(Number);
-  const a = new Date(fy, (fm || 1) - 1, fd || 1).getTime();
-  const b = new Date(ty, (tm || 1) - 1, td || 1).getTime();
+  const a = new Date(fy || 2026, (fm || 1) - 1, fd || 1).getTime();
+  const b = new Date(ty || 2026, (tm || 1) - 1, td || 1).getTime();
   return Math.round((b - a) / 86400000);
 }
 
-export function formatHudDate(dateKey: string = toLocalDateKey()): string {
+export function formatHeaderDate(dateKey: string = toLocalDateKey()): string {
   const [y, m, d] = dateKey.split('-').map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
-  const weekday = dt.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
-  const month = dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
-  return `${weekday} // ${month} ${String(d).padStart(2, '0')}, ${y}`;
+  const dt = new Date(y || 2026, (m || 1) - 1, d || 1);
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 export function formatShortDate(dateKey: string): string {
-  const [, m, d] = dateKey.split('-').map(Number);
-  const dt = new Date(2026, (m || 1) - 1, d || 1);
-  const month = dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
-  return `${month} ${String(d).padStart(2, '0')}`;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y || 2026, (m || 1) - 1, d || 1);
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 export function formatTimer(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -46,13 +48,14 @@ export function isTimeInRange(nowMinutes: number, startHHMM: string, endHHMM: st
   const [eh, em] = endHHMM.split(':').map(Number);
   const start = (sh || 0) * 60 + (sm || 0);
   const end = (eh || 0) * 60 + (em || 0);
-  if (start <= end) {
-    return nowMinutes >= start && nowMinutes < end;
-  }
-  // Wraps past midnight (e.g., 22:00 -> 07:00)
+  if (start <= end) return nowMinutes >= start && nowMinutes < end;
   return nowMinutes >= start || nowMinutes < end;
 }
 
 export function isSunday(date: Date = new Date()): boolean {
   return date.getDay() === 0;
+}
+
+export function makeId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }

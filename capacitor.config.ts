@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.focusflow.system',
-  appName: 'QuestBoard',
+  appId: 'com.focusflow.app',
+  appName: 'FocusFlow',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
@@ -10,20 +10,17 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#04060C',
+      backgroundColor: '#0B0D12',
       overlaysWebView: false,
     },
     SplashScreen: {
-      launchShowDuration: 900,
+      launchShowDuration: 600,
       launchAutoHide: true,
-      backgroundColor: '#04060C',
-      androidScaleType: 'CENTER_CROP',
+      backgroundColor: '#0B0D12',
       showSpinner: false,
-      splashFullScreen: false,
-      splashImmersive: false,
     },
     LocalNotifications: {
-      iconColor: '#00E5FF',
+      iconColor: '#4F8CFF',
     },
   },
 };

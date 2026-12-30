@@ -1,9 +1,9 @@
 import type { RetentionItem } from '../types/models';
 import { addDays, toLocalDateKey } from './dateUtils';
 
-export type RecallQuality = 1 | 3 | 4 | 5;
+export type RecallQuality = 'again' | 'hard' | 'good' | 'easy';
 
-export interface SM2Result {
+export interface SM2Update {
   intervalDays: number;
   easeFactor: number;
   reps: number;
@@ -12,88 +12,66 @@ export interface SM2Result {
 }
 
 /**
- * SM-2 Spaced Repetition interval engine.
- * New concepts seed at intervalDays = 7, easeFactor = 2.5.
- * Successful reviews expand ~7d -> 30d -> 60d+.
+ * SM-2 Spaced Repetition engine.
+ * Initial interval: 7d -> 30d -> 60d (ease factor clamped 1.3 - 2.5).
  */
-export function reviewSM2(item: RetentionItem, quality: RecallQuality, scorePct?: number): SM2Result {
+export function reviewSM2(item: RetentionItem, rating: RecallQuality, scorePct?: number): SM2Update {
   const today = toLocalDateKey();
-  let easeFactor = item.easeFactor;
-  let reps = item.reps;
-  let intervalDays = item.intervalDays;
+  const qualityMap: Record<RecallQuality, number> = {
+    again: 1,
+    hard: 3,
+    good: 4,
+    easy: 5,
+  };
+  const q = qualityMap[rating];
 
-  if (quality < 3) {
-    // Again: reset streak and review tomorrow
+  let ease = item.easeFactor;
+  let reps = item.reps;
+  let interval = item.intervalDays;
+
+  if (q < 3) {
     reps = 0;
-    intervalDays = 1;
-    easeFactor = Math.max(1.3, easeFactor - 0.2);
+    interval = 1;
+    ease = Math.max(1.3, ease - 0.2);
   } else {
     reps += 1;
     if (reps === 1) {
-      intervalDays = 7;
+      interval = 7;
     } else if (reps === 2) {
-      intervalDays = quality === 3 ? 18 : quality === 5 ? 36 : 30;
+      interval = rating === 'hard' ? 18 : rating === 'easy' ? 35 : 30;
     } else if (reps === 3) {
-      intervalDays = quality === 3 ? 42 : quality === 5 ? 75 : 60;
+      interval = rating === 'hard' ? 42 : rating === 'easy' ? 72 : 60;
     } else {
-      intervalDays = Math.round(intervalDays * easeFactor);
+      interval = Math.round(interval * ease);
     }
 
-    // Standard SM-2 ease adjustment
-    easeFactor = easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
-    easeFactor = Math.max(1.3, Math.min(3.0, Number(easeFactor.toFixed(2))));
+    ease = ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
+    ease = Math.max(1.3, Math.min(2.5, Number(ease.toFixed(2))));
 
-    if (quality === 5) {
-      intervalDays = Math.round(intervalDays * 1.15);
-    } else if (quality === 3) {
-      intervalDays = Math.max(3, Math.round(intervalDays * 0.8));
-    }
+    if (rating === 'easy') interval = Math.round(interval * 1.15);
+    if (rating === 'hard') interval = Math.max(3, Math.round(interval * 0.8));
   }
 
-  const nextReviewDate = addDays(today, intervalDays);
   const lastScore =
     typeof scorePct === 'number'
       ? Math.round(scorePct)
-      : quality === 1
+      : rating === 'again'
         ? 30
-        : quality === 3
+        : rating === 'hard'
           ? 65
-          : quality === 4
+          : rating === 'good'
             ? 85
             : 100;
 
   return {
-    intervalDays,
-    easeFactor,
+    intervalDays: interval,
+    easeFactor: ease,
     reps,
-    nextReviewDate,
+    nextReviewDate: addDays(today, interval),
     lastScore,
   };
 }
 
 export function isDueTodayOrPast(nextReviewDate: string, today: string = toLocalDateKey()): boolean {
   return nextReviewDate <= today;
-}
-
-export function createInitialRetentionItem(params: {
-  id: string;
-  taskId?: string;
-  conceptTitle: string;
-  domain: RetentionItem['domain'];
-  syllabusMaterialId?: string;
-  questions?: RetentionItem['questions'];
-}): RetentionItem {
-  const today = toLocalDateKey();
-  return {
-    id: params.id,
-    taskId: params.taskId,
-    conceptTitle: params.conceptTitle,
-    domain: params.domain,
-    intervalDays: 7,
-    easeFactor: 2.5,
-    reps: 1,
-    nextReviewDate: addDays(today, 7),
-    syllabusMaterialId: params.syllabusMaterialId,
-    questions: params.questions || [],
-  };
 }

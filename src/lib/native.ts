@@ -1,112 +1,111 @@
+import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import type { ThemeMode } from '../types/models';
 
 export const isNativePlatform = (): boolean => Capacitor.isNativePlatform();
 
-/**
- * Configures native mobile chrome (StatusBar, SplashScreen) when running inside Capacitor.
- * Safely no-ops on desktop/mobile browsers.
- */
-export async function initNativeShell(): Promise<void> {
+export async function syncNativeTheme(theme: ThemeMode): Promise<void> {
   if (!isNativePlatform()) return;
-
   try {
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#04060C' });
+    await StatusBar.setStyle({
+      style: theme === 'dark' ? Style.Dark : Style.Light,
+    });
+    await StatusBar.setBackgroundColor({
+      color: theme === 'dark' ? '#0B0D12' : '#F8FAFC',
+    });
   } catch {
-    // Ignore on platforms that don't expose StatusBar color control
+    // Safe no-op if platform ignores status bar color
   }
+}
 
+export async function initNativeShell(theme: ThemeMode): Promise<void> {
+  if (!isNativePlatform()) return;
+  await syncNativeTheme(theme);
   try {
     await SplashScreen.hide();
   } catch {
-    // Ignore if splash already hidden
+    // Ignore if already hidden
   }
 }
 
-export async function hapticTap(): Promise<void> {
-  if (!isNativePlatform()) return;
+/**
+ * Registers Android hardware back-button handler.
+ * Returns cleanup function. If handler returns true, exit is prevented (e.g., modal closed).
+ */
+export function registerBackButtonHandler(onBack: () => boolean): () => void {
+  if (!isNativePlatform()) return () => {};
+  let removed = false;
+  let listenerHandle: { remove: () => Promise<void> } | null = null;
+
+  void CapApp.addListener('backButton', ({ canGoBack }) => {
+    const handled = onBack();
+    if (!handled) {
+      if (canGoBack) {
+        window.history.back();
+      } else {
+        void CapApp.exitApp();
+      }
+    }
+  }).then((handle) => {
+    if (removed) {
+      void handle.remove();
+    } else {
+      listenerHandle = handle;
+    }
+  });
+
+  return () => {
+    removed = true;
+    if (listenerHandle) {
+      void listenerHandle.remove();
+    }
+  };
+}
+
+export async function requestNotificationPermission(): Promise<boolean> {
   try {
-    await Haptics.impact({ style: ImpactStyle.Light });
-  } catch {
-    // Safe fallback
-  }
-}
-
-export async function hapticClear(): Promise<void> {
-  if (!isNativePlatform()) return;
-  try {
-    await Haptics.notification({ type: NotificationType.Success });
-  } catch {
-    // Safe fallback
-  }
-}
-
-export async function hapticLevelUp(): Promise<void> {
-  if (!isNativePlatform()) return;
-  try {
-    await Haptics.impact({ style: ImpactStyle.Heavy });
-    setTimeout(() => {
-      void Haptics.notification({ type: NotificationType.Success });
-    }, 120);
-  } catch {
-    // Safe fallback
-  }
-}
-
-export async function requestNativeNotificationPermission(): Promise<boolean> {
-  if (!isNativePlatform()) {
-    if ('Notification' in window) {
+    if (isNativePlatform()) {
+      const check = await LocalNotifications.checkPermissions();
+      if (check.display === 'granted') return true;
+      const req = await LocalNotifications.requestPermissions();
+      return req.display === 'granted';
+    }
+    if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') return true;
       if (Notification.permission === 'default') {
-        const res = await Notification.requestPermission();
-        return res === 'granted';
+        return (await Notification.requestPermission()) === 'granted';
       }
     }
-    return false;
-  }
-
-  try {
-    const status = await LocalNotifications.checkPermissions();
-    if (status.display === 'granted') return true;
-    const req = await LocalNotifications.requestPermissions();
-    return req.display === 'granted';
   } catch {
-    return false;
+    // Fallback to in-app toast
   }
+  return false;
 }
 
-export async function sendNativeNotification(title: string, body: string): Promise<boolean> {
-  if (!isNativePlatform()) {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      try {
-        new Notification(title, { body });
-        return true;
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  }
-
+export async function sendFocusNotification(title: string, body: string): Promise<boolean> {
   try {
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: Math.floor(Date.now() % 2147483000),
-          title,
-          body,
-          schedule: { at: new Date(Date.now() + 300) },
-          actionTypeId: '',
-          extra: null,
-        },
-      ],
-    });
-    return true;
+    if (isNativePlatform()) {
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: Math.floor(Date.now() % 2147483000),
+            title,
+            body,
+            schedule: { at: new Date(Date.now() + 250) },
+          },
+        ],
+      });
+      return true;
+    }
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body });
+      return true;
+    }
   } catch {
-    return false;
+    // Safe fallback
   }
+  return false;
 }

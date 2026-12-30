@@ -1,149 +1,111 @@
 import type { CapacityMode, FixedBlock, Task, UpcomingExam } from '../types/models';
 
-export interface CapacityEvaluation {
-  mode: CapacityMode;
-  capacityPct: number;
-  maxRetentionPerDay: number;
-  trimP3: boolean;
-  pauseHeavySkillNodes: boolean;
-  reason: string;
-}
-
-export function evaluateCapacityMode(
-  fixedBlocks: FixedBlock[],
-  upcomingExams: UpcomingExam[],
-  socialPlans: string[]
-): CapacityEvaluation {
-  const totalFixedHours = fixedBlocks
-    .filter((b) => b.active)
-    .reduce((sum, b) => sum + b.hours, 0);
-
-  const imminentExam = upcomingExams.some(
-    (e) => e.daysUntil <= 10 || (e.urgency === 'HIGH' && e.daysUntil <= 21)
-  );
-  const lowEnergy = socialPlans.some((p) => p.toLowerCase().includes('low energy'));
-  const heavySocial = socialPlans.length >= 2 || (socialPlans.length >= 1 && !lowEnergy);
-
-  if (imminentExam || (lowEnergy && totalFixedHours >= 7)) {
-    return {
-      mode: 'EXAM',
-      capacityPct: 40,
-      maxRetentionPerDay: 2,
-      trimP3: true,
-      pauseHeavySkillNodes: true,
-      reason: imminentExam
-        ? 'High-urgency exam detected within window. Heavy skill-tree nodes paused; retention capped at 2/day.'
-        : 'Low energy combined with high fixed load. Protecting baseline momentum only.',
-    };
-  }
-
-  if (totalFixedHours >= 7.5 || heavySocial || lowEnergy) {
-    return {
-      mode: 'HEAVY',
-      capacityPct: 70,
-      maxRetentionPerDay: 4,
-      trimP3: true,
-      pauseHeavySkillNodes: false,
-      reason: 'High fixed or social load detected. Trimming P3 side quests to protect P1 critical execution.',
-    };
-  }
-
-  return {
-    mode: 'NORMAL',
-    capacityPct: 100,
-    maxRetentionPerDay: 10,
-    trimP3: false,
-    pauseHeavySkillNodes: false,
-    reason: 'Clear runway detected. Full P1 / P2 / P3 quest mix unlocked.',
-  };
-}
-
 export const CAPACITY_META: Record<
   CapacityMode,
   {
     label: string;
-    pctText: string;
-    badgeText: string;
+    short: string;
+    pct: string;
     color: string;
-    bg: string;
-    border: string;
     next: CapacityMode;
-    directive: string;
+    description: string;
   }
 > = {
-  NORMAL: {
-    label: 'NORMAL',
-    pctText: '100%',
-    badgeText: 'NORMAL 100%',
-    color: '#00F5A0',
-    bg: 'rgba(0, 245, 160, 0.12)',
-    border: 'rgba(0, 245, 160, 0.45)',
-    next: 'HEAVY',
-    directive: 'Full quest deck active. Execute P1 → P2 → P3.',
+  normal: {
+    label: 'Normal 100%',
+    short: 'Normal',
+    pct: '100%',
+    color: 'var(--accent-success)',
+    next: 'heavy',
+    description: 'Full checklist active.',
   },
-  HEAVY: {
-    label: 'HEAVY LOAD',
-    pctText: '70%',
-    badgeText: 'HEAVY 70%',
-    color: '#FFB703',
-    bg: 'rgba(255, 183, 3, 0.12)',
-    border: 'rgba(255, 183, 3, 0.48)',
-    next: 'EXAM',
-    directive: 'P3 side quests deferred to protect P1 critical objectives.',
+  heavy: {
+    label: 'Heavy 70%',
+    short: 'Heavy',
+    pct: '70%',
+    color: 'var(--accent-warning)',
+    next: 'exam',
+    description: 'P3 Quick Wins deferred to protect P1 tasks.',
   },
-  EXAM: {
-    label: 'EXAM / RECOVERY',
-    pctText: '40%',
-    badgeText: 'EXAM 40%',
-    color: '#FF2A5F',
-    bg: 'rgba(255, 42, 95, 0.14)',
-    border: 'rgba(255, 42, 95, 0.52)',
-    next: 'NORMAL',
-    directive: 'Heavy skill-tree nodes paused. Retention capped at 2/day. Semester revision prioritized.',
+  exam: {
+    label: 'Exam 40%',
+    short: 'Exam',
+    pct: '40%',
+    color: 'var(--accent-p1)',
+    next: 'normal',
+    description: 'Heavy skill-tree tasks paused; reviews capped at 2/day.',
   },
 };
 
-export function applyCapacityFilter(
-  activeTasks: Task[],
-  mode: CapacityMode
-): {
-  visibleTasks: Task[];
-  deferredTasks: Task[];
-} {
-  if (mode === 'NORMAL') {
-    return { visibleTasks: activeTasks, deferredTasks: [] };
+export function evaluateCapacityMode(
+  fixedBlocks: FixedBlock[],
+  upcomingExams: UpcomingExam[],
+  personalPlans: string[]
+): { mode: CapacityMode; reason: string } {
+  const fixedHours = fixedBlocks
+    .filter((b) => b.active)
+    .reduce((sum, b) => sum + Math.max(0, b.hours), 0);
+
+  const urgentExam = upcomingExams.some(
+    (e) => e.daysUntil <= 10 || (e.urgency === 'high' && e.daysUntil <= 21)
+  );
+  const lowEnergy = personalPlans.some((p) => p.toLowerCase().includes('low energy'));
+
+  if (urgentExam || (lowEnergy && fixedHours >= 7)) {
+    return {
+      mode: 'exam',
+      reason: urgentExam
+        ? 'Urgent exam window detected. Deferring non-essential work and capping reviews at 2/day.'
+        : 'Low energy combined with high schedule load. Focus only on core essentials.',
+    };
   }
 
-  let retentionShown = 0;
-  const visibleTasks: Task[] = [];
-  const deferredTasks: Task[] = [];
+  if (fixedHours >= 7.5 || personalPlans.length >= 2 || lowEnergy) {
+    return {
+      mode: 'heavy',
+      reason: 'Busy schedule detected. Deferring P3 Quick Wins to protect P1 priorities.',
+    };
+  }
+
+  return {
+    mode: 'normal',
+    reason: 'Clear runway for tomorrow. Full checklist enabled.',
+  };
+}
+
+export function filterTasksByCapacity(
+  activeTasks: Task[],
+  mode: CapacityMode
+): { visible: Task[]; deferred: Task[] } {
+  if (mode === 'normal') return { visible: activeTasks, deferred: [] };
+
+  const visible: Task[] = [];
+  const deferred: Task[] = [];
+  let reviewCount = 0;
 
   for (const task of activeTasks) {
-    if (mode === 'HEAVY') {
-      if (task.priority === 'P3') {
-        deferredTasks.push(task);
-      } else {
-        visibleTasks.push(task);
-      }
+    if (mode === 'heavy') {
+      if (task.priority === 'P3') deferred.push(task);
+      else visible.push(task);
       continue;
     }
 
-    // EXAM mode
+    // exam mode
     if (task.priority === 'P3') {
-      deferredTasks.push(task);
-    } else if (task.taskType === 'quiz' && task.retentionId) {
-      if (retentionShown < 2) {
-        retentionShown += 1;
-        visibleTasks.push(task);
+      deferred.push(task);
+    } else if (task.taskType === 'review') {
+      if (reviewCount < 2) {
+        reviewCount += 1;
+        visible.push(task);
       } else {
-        deferredTasks.push(task);
+        deferred.push(task);
       }
     } else if (task.skillNodeId && task.priority !== 'P1') {
-      deferredTasks.push(task);
+      deferred.push(task);
     } else {
-      visibleTasks.push(task);
+      visible.push(task);
     }
   }
 
-  return { visibleTasks, deferredTasks };
+  return { visible, deferred };
 }
