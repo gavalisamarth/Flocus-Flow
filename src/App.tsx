@@ -203,7 +203,7 @@ export const App: React.FC = () => {
       sfx.playAlert();
       void hapticTap();
       pushToast('SYSTEM NUDGE', body, 'amber');
-      void sendNativeNotification('FOCUSFLOW // THE SYSTEM', body);
+      void sendNativeNotification('QUESTBOARD', body);
     },
     [profile, activeTimerTaskId, pushToast]
   );
@@ -658,10 +658,10 @@ export const App: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `focusflow-backup-${today}.json`;
+    a.download = `questboard-backup-${today}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    pushToast('BACKUP EXPORTED', `focusflow-backup-${today}.json downloaded.`, 'emerald');
+    pushToast('BACKUP EXPORTED', `questboard-backup-${today}.json downloaded.`, 'emerald');
   };
 
   const handleResetDemoData = async () => {
@@ -675,7 +675,7 @@ export const App: React.FC = () => {
   if (!dbReady || !profile) {
     return (
       <div className="hud-grid-bg flex min-h-screen items-center justify-center bg-[#04060C] font-mono text-xs uppercase tracking-[0.2em] text-[#00E5FF]">
-        [ BOOTING FOCUSFLOW // INDEXEDDB... ]
+        [ BOOTING QUESTBOARD // INDEXEDDB... ]
       </div>
     );
   }

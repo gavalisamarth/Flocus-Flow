@@ -41,7 +41,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         <div className="flex flex-col leading-none">
           <div className="flex items-center gap-2">
             <span className="font-display text-sm font-extrabold tracking-[0.14em] text-[#E6F1FF] sm:text-[15px]">
-              FOCUSFLOW
+              QUESTBOARD
             </span>
             <span className="hidden text-[10px] font-mono tracking-[0.14em] text-[#00E5FF]/80 lg:inline">
               // SYSTEM

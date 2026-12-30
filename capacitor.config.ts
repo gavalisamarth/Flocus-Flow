@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.focusflow.system',
-  appName: 'FocusFlow',
+  appName: 'QuestBoard',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

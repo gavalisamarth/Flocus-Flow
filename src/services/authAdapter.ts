@@ -30,7 +30,7 @@ class MockAuthAdapter implements AuthAdapter {
   public async continueInDemoMode(): Promise<AuthUser> {
     return {
       id: 'hunter-primary',
-      email: 'local.hunter@focusflow.sys',
+      email: 'local.hunter@questboard.app',
       displayName: 'Samarth // Local Mode',
       provider: 'mock',
     };

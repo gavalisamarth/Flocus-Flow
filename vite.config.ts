@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'],
       manifest: {
-        name: 'FOCUSFLOW // THE SYSTEM',
-        short_name: 'FocusFlow',
+        name: 'QuestBoard',
+        short_name: 'QuestBoard',
         description: 'Offline-first personal execution engine, syllabus parser, SM-2 retention dungeon & Solo Leveling RPG HUD.',
         theme_color: '#04060C',
         background_color: '#04060C',

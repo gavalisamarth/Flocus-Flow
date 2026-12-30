@@ -57,7 +57,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated }) => {
             [ SYSTEM BOOT // PROTOCOL 01 ]
           </div>
           <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[0.12em] text-[#E6F1FF]">
-            FOCUSFLOW
+            QUESTBOARD
           </h1>
           <div className="mt-1 font-display text-xs font-bold tracking-[0.28em] text-[#9D4EDD]">
             // THE SYSTEM
