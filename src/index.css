@@ -27,6 +27,13 @@
     font-family: 'Space Grotesk', 'Inter', sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   body {

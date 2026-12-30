@@ -26,7 +26,13 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   const capMeta = CAPACITY_META[profile.capacityMode];
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between gap-2 border-b border-[#00E5FF]/30 bg-[#04060C]/90 px-3 backdrop-blur-md md:px-4">
+    <header
+      className="sticky top-0 z-40 flex w-full items-center justify-between gap-2 border-b border-[#00E5FF]/30 bg-[#04060C]/90 px-3 backdrop-blur-md md:px-4"
+      style={{
+        minHeight: '3.5rem',
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+      }}
+    >
       {/* Left: Emblem + Rank */}
       <div className="flex min-w-0 items-center gap-2.5">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-[#00E5FF]/60 bg-[#00E5FF]/12 text-[#00E5FF] shadow-[0_0_12px_rgba(0,229,255,0.28)]">

@@ -6,6 +6,13 @@ import { CAPACITY_META } from './lib/capacityEngine';
 import { isTimeInRange, toLocalDateKey } from './lib/dateUtils';
 import { db, resetAndSeedDatabase, seedDatabaseIfEmpty } from './lib/db';
 import {
+  hapticClear,
+  hapticLevelUp,
+  hapticTap,
+  initNativeShell,
+  sendNativeNotification,
+} from './lib/native';
+import {
   applyXpGain,
   calculateQuestXp,
   formatStatGains,
@@ -92,6 +99,7 @@ export const App: React.FC = () => {
   const [popups, setPopups] = useState<FloatingXpPopup[]>([]);
 
   useEffect(() => {
+    void initNativeShell();
     void seedDatabaseIfEmpty().then(() => setDbReady(true));
   }, []);
 
@@ -193,15 +201,9 @@ export const App: React.FC = () => {
 
       const body = NUDGE_COPY[profile.notificationPrefs.tone];
       sfx.playAlert();
+      void hapticTap();
       pushToast('SYSTEM NUDGE', body, 'amber');
-
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification('FOCUSFLOW // THE SYSTEM', { body });
-        } catch {
-          // Toast already displayed as fallback
-        }
-      }
+      void sendNativeNotification('FOCUSFLOW // THE SYSTEM', body);
     },
     [profile, activeTimerTaskId, pushToast]
   );
@@ -378,9 +380,11 @@ export const App: React.FC = () => {
 
     if (levelUpEvent) {
       sfx.playLevelUp();
+      void hapticLevelUp();
       setLevelUpEvent(levelUpEvent);
     } else {
       sfx.playClear();
+      void hapticClear();
     }
 
     if (bonusStats?.FOR) {
@@ -459,9 +463,11 @@ export const App: React.FC = () => {
     pushXpPopup('+15 XP | +1 VIT', undefined, 'cyan');
     if (levelUpEvent) {
       sfx.playLevelUp();
+      void hapticLevelUp();
       setLevelUpEvent(levelUpEvent);
     } else {
       sfx.playClear();
+      void hapticClear();
     }
     pushToast(
       `PRE-FLIGHT LOCKED · ${CAPACITY_META[log.calculatedMode].badgeText}`,
@@ -514,9 +520,11 @@ export const App: React.FC = () => {
     pushXpPopup(`+${xpEarned} XP | +1 ${statKey}`, undefined, 'violet');
     if (levelUpEvent) {
       sfx.playLevelUp();
+      void hapticLevelUp();
       setLevelUpEvent(levelUpEvent);
     } else {
       sfx.playBossClear();
+      void hapticClear();
     }
 
     pushToast(
@@ -562,9 +570,11 @@ export const App: React.FC = () => {
     });
     if (levelUpEvent) {
       sfx.playLevelUp();
+      void hapticLevelUp();
       setLevelUpEvent(levelUpEvent);
     } else {
       sfx.playClear();
+      void hapticClear();
     }
     pushXpPopup(`+${node.xpReward} XP`, undefined, 'emerald');
   };

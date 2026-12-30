@@ -15,7 +15,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   dueRetentionCount,
 }) => {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-[#00E5FF]/35 bg-[#04060C]/95 px-1 backdrop-blur-md md:hidden">
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-[#00E5FF]/35 bg-[#04060C]/95 px-1 backdrop-blur-md md:hidden"
+      style={{
+        minHeight: '4rem',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+      }}
+    >
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const active = activeView === item.id;

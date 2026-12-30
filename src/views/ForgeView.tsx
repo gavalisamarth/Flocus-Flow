@@ -11,6 +11,7 @@ import {
   Tv,
   Volume2,
 } from 'lucide-react';
+import { requestNativeNotificationPermission } from '../lib/native';
 import { DOMAIN_META } from '../lib/rpgEngine';
 import type {
   Domain,
@@ -108,12 +109,8 @@ export const ForgeView: React.FC<ForgeViewProps> = ({
 
   const handleToggleBrowserNotification = async () => {
     const next = !profile.notificationPrefs.enabled;
-    if (next && 'Notification' in window && Notification.permission === 'default') {
-      try {
-        await Notification.requestPermission();
-      } catch {
-        // Fallback to in-app toast cleanly
-      }
+    if (next) {
+      await requestNativeNotificationPermission();
     }
     await onUpdateProfile({
       notificationPrefs: { ...profile.notificationPrefs, enabled: next },
